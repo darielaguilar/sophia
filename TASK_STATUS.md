@@ -1,0 +1,25 @@
+# Task List for Sophia
+
+- [/] Phase 1: Setup & Data Layer
+    - [x] Initialize Next.js project with Bun `sophia`
+    - [x] Install dependencies (reactflow, dexie, zustand, lucide-react, etc.)
+    - [x] Configure Tailwind & Design System (Glassmorphism, Apple-like UI)
+    - [x] Setup Dexie.js database schema
+    - [x] Setup Zustand Global Store
+- [x] Phase 2: The Canvas (React Flow)
+    - [x] Implement Main Layout (Fullscreen)
+    - [x] Create Custom Node: NoteNode (Markdown support)
+    - [x] Create Custom Node: ShapeNode (Geometric shapes)
+- [x] Phase 3: Drawing & Interactivity
+    - [x] Implement Edge/Connection logic
+    - [x] Implement Drawing Mode Overlay (via DrawingNode)
+- [x] Phase 4: Persistence & Polish
+    - [x] Implement Auto-save to IndexedDB
+    - [x] Implement Load/Hydrate from IndexedDB
+    - [x] Final UI Polish (Animations, cleanup)
+- [/] Phase 5: Testing
+    - [x] Install Test Dependencies
+    - [x] Write Unit Tests (Store)
+    - [x] Write Component Tests (Toolbar)
+    - [x] Run Unit Tests
+    - [/] E2E Test via Browser Agent
