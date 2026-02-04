@@ -1,42 +1,159 @@
-import React, { memo, useCallback } from 'react';
-import { Handle, Position, type NodeProps, useReactFlow } from '@xyflow/react';
+import React, { memo, useCallback, useState } from 'react';
+import { Handle, Position, type NodeProps, useReactFlow, NodeResizer } from '@xyflow/react';
 import { cn } from '@/lib/utils';
 import { useSophiaStore } from '@/stores/useSophiaStore';
+import TipTapEditor from '@/components/editor/TipTapEditor';
+import { X, Palette } from 'lucide-react';
+
+const NODE_COLORS = [
+    '#ffffff', '#fef3c7', '#dbeafe', '#dcfce7', '#fce7f3', '#e0e7ff', '#f5f5f4'
+];
 
 export type NoteNodeData = {
     content: string;
-    onChange?: (val: string) => void;
+    title?: string;
+    color?: string;
     style?: React.CSSProperties;
 };
 
-const NoteNode = ({ data, selected }: NodeProps<any>) => {
+const NoteNode = ({ id, data, selected }: NodeProps<any>) => {
+    const { setNodes } = useReactFlow();
+    const { setDirty } = useSophiaStore();
+    const [showColorPicker, setShowColorPicker] = useState(false);
+    const [isEditingTitle, setIsEditingTitle] = useState(false);
+
+    const nodeColor = data.color || '#ffffff';
+    const nodeTitle = data.title || 'Note';
+
+    const handleContentChange = useCallback((newContent: string) => {
+        setNodes((nds) => nds.map((n) => {
+            if (n.id === id) {
+                return { ...n, data: { ...n.data, content: newContent } };
+            }
+            return n;
+        }));
+        setDirty(true);
+    }, [id, setNodes, setDirty]);
+
+    const handleTitleChange = useCallback((newTitle: string) => {
+        setNodes((nds) => nds.map((n) => {
+            if (n.id === id) {
+                return { ...n, data: { ...n.data, title: newTitle } };
+            }
+            return n;
+        }));
+        setDirty(true);
+    }, [id, setNodes, setDirty]);
+
+    const handleColorChange = useCallback((newColor: string) => {
+        setNodes((nds) => nds.map((n) => {
+            if (n.id === id) {
+                return { ...n, data: { ...n.data, color: newColor } };
+            }
+            return n;
+        }));
+        setDirty(true);
+        setShowColorPicker(false);
+    }, [id, setNodes, setDirty]);
+
+    const handleDelete = useCallback(() => {
+        setNodes((nds) => nds.filter((n) => n.id !== id));
+        setDirty(true);
+    }, [id, setNodes, setDirty]);
+
     return (
-        <div
-            className={cn(
-                "relative min-w-[200px] min-h-[150px] p-4 rounded-xl transition-all duration-200",
-                "bg-white/60 backdrop-blur-md border border-white/40 shadow-sm",
-                selected ? "ring-2 ring-blue-400 border-blue-400 shadow-md" : "hover:border-white/60"
-            )}
-        >
-            <div className="drag-handle absolute top-0 left-0 w-full h-6 cursor-move mb-2" />
-
-            {/* Target Handles */}
-            <Handle type="target" position={Position.Top} className="!bg-blue-400/50 !w-3 !h-3 !-top-1.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-            <Handle type="target" position={Position.Left} className="!bg-blue-400/50 !w-3 !h-3 !-left-1.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-
-            <textarea
-                className="w-full h-full bg-transparent resize-none outline-none font-sans text-stone-800 text-sm leading-relaxed placeholder:text-stone-400"
-                placeholder="Write a thought..."
-                defaultValue={data.content as string}
-                onBlur={(e) => data.onChange?.(e.target.value)}
-                onChange={(e) => data.onChange?.(e.target.value)} // You might want access to live updates too
+        <>
+            <NodeResizer
+                minWidth={200}
+                minHeight={150}
+                isVisible={selected}
+                lineClassName="!border-indigo-400"
+                handleClassName="!w-2 !h-2 !bg-indigo-500 !border-none !rounded-sm"
             />
+            <div
+                className={cn(
+                    "group relative w-full h-full min-w-[200px] min-h-[150px] flex flex-col rounded-xl transition-all duration-200",
+                    "backdrop-blur-md border-[0.5px] border-slate-200/80 shadow-sm",
+                    selected ? "ring-1 ring-indigo-500 border-indigo-400 shadow-md" : "hover:border-slate-300"
+                )}
+                style={{ backgroundColor: nodeColor }}
+            >
+                {/* Drag Handle Header */}
+                <div className="drag-handle w-full h-8 bg-black/5 border-b border-black/5 rounded-t-xl cursor-move flex items-center justify-between px-3 shrink-0">
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                        {isEditingTitle ? (
+                            <input
+                                type="text"
+                                value={nodeTitle}
+                                onChange={(e) => handleTitleChange(e.target.value)}
+                                onBlur={() => setIsEditingTitle(false)}
+                                onKeyDown={(e) => e.key === 'Enter' && setIsEditingTitle(false)}
+                                onMouseDown={(e) => e.stopPropagation()}
+                                className="text-[10px] uppercase font-bold text-slate-600 tracking-wider bg-transparent border-b border-slate-400 outline-none w-full"
+                                autoFocus
+                            />
+                        ) : (
+                            <span
+                                className="text-[10px] uppercase font-bold text-slate-500 tracking-wider truncate cursor-text"
+                                onClick={() => setIsEditingTitle(true)}
+                            >
+                                {nodeTitle}
+                            </span>
+                        )}
+                    </div>
+                    <div className="flex items-center gap-1">
+                        {/* Color Picker */}
+                        <div className="relative">
+                            <button
+                                onClick={() => setShowColorPicker(!showColorPicker)}
+                                className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-black/10 text-slate-500 transition-all"
+                                title="Change color"
+                            >
+                                <Palette size={12} />
+                            </button>
+                            {showColorPicker && (
+                                <div className="absolute top-full right-0 mt-1 p-2 bg-white rounded-lg shadow-xl border border-slate-200 flex gap-1 z-50">
+                                    {NODE_COLORS.map((color) => (
+                                        <button
+                                            key={color}
+                                            onClick={() => handleColorChange(color)}
+                                            className={cn(
+                                                "w-5 h-5 rounded-full border-2 transition-all hover:scale-110",
+                                                nodeColor === color ? "border-slate-800" : "border-slate-200"
+                                            )}
+                                            style={{ backgroundColor: color }}
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                        <button
+                            onClick={handleDelete}
+                            className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-100 text-slate-400 hover:text-red-500 transition-all"
+                            title="Delete node"
+                        >
+                            <X size={12} />
+                        </button>
+                    </div>
+                </div>
 
-            {/* Source Handles */}
-            <Handle type="source" position={Position.Bottom} className="!bg-blue-400/50 !w-3 !h-3 !-bottom-1.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-            <Handle type="source" position={Position.Right} className="!bg-blue-400/50 !w-3 !h-3 !-right-1.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-        </div>
+                {/* All 4 Handles */}
+                <Handle type="target" position={Position.Top} id="top" className="!bg-indigo-400/50 !w-2.5 !h-2.5 !-top-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <Handle type="target" position={Position.Left} id="left" className="!bg-indigo-400/50 !w-2.5 !h-2.5 !-left-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <Handle type="source" position={Position.Bottom} id="bottom" className="!bg-indigo-400/50 !w-2.5 !h-2.5 !-bottom-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <Handle type="source" position={Position.Right} id="right" className="!bg-indigo-400/50 !w-2.5 !h-2.5 !-right-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+
+                <div className="flex-1 p-3 overflow-auto">
+                    <TipTapEditor
+                        content={data.content as string}
+                        onChange={handleContentChange}
+                    />
+                </div>
+            </div>
+        </>
     );
 };
 
 export default memo(NoteNode);
+
+

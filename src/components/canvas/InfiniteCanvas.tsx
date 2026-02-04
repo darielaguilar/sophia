@@ -18,17 +18,22 @@ import '@xyflow/react/dist/style.css';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import { useSophiaStore } from '@/stores/useSophiaStore';
 import { Toolbar } from '@/components/toolbar/Toolbar';
+import { Sidebar } from '@/components/ui/Sidebar';
+import { DrawingToolbar } from '@/components/toolbar/DrawingToolbar';
+import { ShapeToolbar } from '@/components/toolbar/ShapeToolbar';
+import { cn } from '@/lib/utils';
 
 import NoteNode from '@/components/nodes/NoteNode';
 import ShapeNode from '@/components/nodes/ShapeNode';
 import DrawingNode from '@/components/nodes/DrawingNode';
+import TodoListNode from '@/components/nodes/TodoListNode';
 
 const initialNodes: any[] = []; // Start empty, load from DB
 
 function CanvasContent() {
     const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
     const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
-    const { setDirty, selectedTool, setSelectedTool } = useSophiaStore();
+    const { setDirty, selectedTool, setSelectedTool, shapeType, shapeColor, isDarkMode } = useSophiaStore();
     const { hasLoaded } = useAutoSave();
     const { screenToFlowPosition } = useReactFlow();
 
@@ -36,6 +41,7 @@ function CanvasContent() {
         note: NoteNode,
         shape: ShapeNode,
         drawing: DrawingNode,
+        todolist: TodoListNode,
     }), []);
 
     const onConnect = useCallback(
@@ -76,10 +82,13 @@ function CanvasContent() {
             newNode.data = { content: '' };
         } else if (selectedTool === 'shape') {
             newNode.type = 'shape';
-            newNode.data = { shapeType: 'rounded', color: '#e0e7ff' };
+            newNode.data = { shapeType: shapeType, color: shapeColor };
         } else if (selectedTool === 'draw') {
             newNode.type = 'drawing';
-            newNode.data = { content: '[]' }; // Empty paths
+            newNode.data = { content: '[]' }; // Empty strokes
+        } else if (selectedTool === 'todo') {
+            newNode.type = 'todolist';
+            newNode.data = { content: '[]' }; // Empty todos
         } else {
             return;
         }
@@ -87,7 +96,7 @@ function CanvasContent() {
         setNodes((nds) => nds.concat(newNode));
         setDirty(true);
         setSelectedTool('select'); // Reset after creation (optional)
-    }, [selectedTool, screenToFlowPosition, setNodes, setDirty, setSelectedTool]);
+    }, [selectedTool, screenToFlowPosition, setNodes, setDirty, setSelectedTool, shapeType, shapeColor]);
 
     if (!hasLoaded) {
         // Optional loading state
@@ -103,15 +112,23 @@ function CanvasContent() {
                 onConnect={onConnect}
                 nodeTypes={nodeTypes as any}
                 fitView
-                className="bg-stone-50"
+                className={cn(isDarkMode ? "bg-stone-950" : "bg-slate-50")}
                 minZoom={0.1}
                 maxZoom={4}
                 onPaneClick={onPaneClick}
             >
-                <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="#e5e5e5" />
+                <Background
+                    variant={BackgroundVariant.Dots}
+                    gap={24}
+                    size={1}
+                    color={isDarkMode ? "#333333" : "#cbd5e1e0"}
+                />
                 <Controls className="!bg-white/80 !backdrop-blur-md !border-white/20 !shadow-sm !rounded-lg" />
             </ReactFlow>
             <Toolbar />
+            <Sidebar />
+            <DrawingToolbar />
+            <ShapeToolbar />
         </>
     );
 }

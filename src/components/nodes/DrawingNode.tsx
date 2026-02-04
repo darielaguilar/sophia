@@ -1,81 +1,206 @@
-import React, { memo, useRef, useEffect, useState, useCallback } from 'react';
-import { Handle, Position, type NodeProps, useReactFlow } from '@xyflow/react';
-import { ReactSketchCanvas, type ReactSketchCanvasRef } from 'react-sketch-canvas';
+import React, { memo, useRef, useCallback, useState } from 'react';
+import { Handle, Position, type NodeProps, useReactFlow, NodeResizer } from '@xyflow/react';
 import { cn } from '@/lib/utils';
 import { useSophiaStore } from '@/stores/useSophiaStore';
-import { Pencil, Undo, Trash2 } from 'lucide-react';
+import { Undo, Trash2, X, Move } from 'lucide-react';
+
+interface Point {
+    x: number;
+    y: number;
+}
+
+interface Stroke {
+    points: Point[];
+    color: string;
+    width: number;
+}
 
 const DrawingNode = ({ id, data, selected }: NodeProps<any>) => {
-    const canvasRef = useRef<ReactSketchCanvasRef>(null);
+    const svgRef = useRef<SVGSVGElement>(null);
     const { setNodes } = useReactFlow();
-    const { setDirty } = useSophiaStore();
+    const { setDirty, strokeColor, strokeWidth } = useSophiaStore();
+
+    const [strokes, setStrokes] = useState<Stroke[]>(() => {
+        try {
+            return data.content ? JSON.parse(data.content) : [];
+        } catch {
+            return [];
+        }
+    });
+    const [currentStroke, setCurrentStroke] = useState<Point[]>([]);
     const [isDrawing, setIsDrawing] = useState(false);
 
-    // Load initial paths if available
-    useEffect(() => {
-        if (canvasRef.current && data.content && typeof data.content === 'string') {
-            try {
-                const paths = JSON.parse(data.content);
-                canvasRef.current.loadPaths(paths);
-            } catch (e) {
-                console.error("Failed to load drawing paths", e);
-            }
-        }
-    }, []);
-
-    const handleStroke = useCallback(async () => {
-        if (!canvasRef.current) return;
-
-        const paths = await canvasRef.current.exportPaths();
+    const saveStrokes = useCallback((newStrokes: Stroke[]) => {
         setNodes((nds) => nds.map((n) => {
             if (n.id === id) {
-                return { ...n, data: { ...n.data, content: JSON.stringify(paths) } };
+                return { ...n, data: { ...n.data, content: JSON.stringify(newStrokes) } };
             }
             return n;
         }));
         setDirty(true);
     }, [id, setNodes, setDirty]);
 
+    const getRelativeCoords = (e: React.PointerEvent): Point => {
+        const rect = svgRef.current?.getBoundingClientRect();
+        if (!rect) return { x: 0, y: 0 };
+        return {
+            x: e.clientX - rect.left,
+            y: e.clientY - rect.top,
+        };
+    };
+
+    const handlePointerDown = (e: React.PointerEvent) => {
+        e.stopPropagation();
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setIsDrawing(true);
+        setCurrentStroke([getRelativeCoords(e)]);
+    };
+
+    const handlePointerMove = (e: React.PointerEvent) => {
+        if (!isDrawing) return;
+        e.stopPropagation();
+        e.preventDefault();
+        setCurrentStroke((prev) => [...prev, getRelativeCoords(e)]);
+    };
+
+    const handlePointerUp = (e: React.PointerEvent) => {
+        if (!isDrawing) return;
+        e.stopPropagation();
+        e.preventDefault();
+        e.currentTarget.releasePointerCapture(e.pointerId);
+        setIsDrawing(false);
+
+        if (currentStroke.length > 1) {
+            const newStroke: Stroke = {
+                points: currentStroke,
+                color: strokeColor,
+                width: strokeWidth,
+            };
+            const newStrokes = [...strokes, newStroke];
+            setStrokes(newStrokes);
+            saveStrokes(newStrokes);
+        }
+        setCurrentStroke([]);
+    };
+
+    const handleUndo = () => {
+        const newStrokes = strokes.slice(0, -1);
+        setStrokes(newStrokes);
+        saveStrokes(newStrokes);
+    };
+
+    const handleClear = () => {
+        setStrokes([]);
+        saveStrokes([]);
+    };
+
+    const handleDelete = useCallback(() => {
+        setNodes((nds) => nds.filter((n) => n.id !== id));
+        setDirty(true);
+    }, [id, setNodes, setDirty]);
+
+    const pointsToPath = (points: Point[]): string => {
+        if (points.length < 2) return '';
+        return points.reduce((acc, point, i) => {
+            if (i === 0) return `M ${point.x} ${point.y}`;
+            return `${acc} L ${point.x} ${point.y}`;
+        }, '');
+    };
+
     return (
-        <div
-            className={cn(
-                "relative min-w-[300px] min-h-[300px] rounded-xl transition-all duration-200 overflow-hidden",
-                "bg-white/40 backdrop-blur-sm border border-white/40 shadow-sm",
-                selected ? "ring-2 ring-blue-400 border-blue-400 shadow-md" : "hover:border-white/60"
-            )}
-        >
-            {/* Header / Tools */}
-            <div className="absolute top-2 left-2 z-20 flex gap-2 bg-white/80 backdrop-blur rounded-lg p-1 border border-black/5 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button className="p-1 hover:bg-stone-100 rounded" onClick={() => canvasRef.current?.undo()}>
-                    <Undo size={14} className="text-stone-600" />
-                </button>
-                <button className="p-1 hover:bg-stone-100 rounded" onClick={() => canvasRef.current?.clearCanvas()}>
-                    <Trash2 size={14} className="text-red-500" />
-                </button>
-                <div className="w-[1px] h-4 bg-stone-300 mx-1" />
-                <span className="text-xs text-stone-500 font-mono flex items-center px-1">Drawing</span>
-            </div>
-
+        <>
+            <NodeResizer
+                minWidth={200}
+                minHeight={200}
+                isVisible={selected}
+                lineClassName="!border-blue-400"
+                handleClassName="!w-2 !h-2 !bg-blue-500 !border-none !rounded-sm"
+            />
             <div
-                className="w-full h-full cursor-crosshair"
-                onMouseDownCapture={(e) => e.stopPropagation()} // Prevent node drag when drawing
+                className={cn(
+                    "group relative w-full h-full min-w-[200px] min-h-[200px] flex flex-col rounded-xl transition-all duration-200 overflow-hidden",
+                    "bg-white border-[0.5px] border-slate-200/50 shadow-sm",
+                    selected ? "ring-1 ring-blue-400 border-blue-400 shadow-md" : "hover:border-slate-300"
+                )}
             >
-                <ReactSketchCanvas
-                    ref={canvasRef}
-                    style={{ border: 'none', backgroundColor: 'transparent' }}
-                    strokeWidth={4}
-                    strokeColor="black"
-                    onStroke={handleStroke}
-                    preserveBackgroundImageAspectRatio="none"
-                />
+                {/* Drag Handle Header - ONLY this drags the node */}
+                <div className="drag-handle w-full h-8 bg-slate-50 border-b border-slate-100 rounded-t-xl cursor-move flex items-center justify-between px-2 shrink-0">
+                    <div className="flex items-center gap-1.5">
+                        <Move size={10} className="text-slate-400" />
+                        <span className="text-[10px] text-slate-400 font-bold uppercase">Draw</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                        <button
+                            className="p-1 hover:bg-slate-200 rounded text-slate-500"
+                            onClick={handleUndo}
+                            title="Undo"
+                        >
+                            <Undo size={10} />
+                        </button>
+                        <button
+                            className="p-1 hover:bg-red-100 rounded text-red-400"
+                            onClick={handleClear}
+                            title="Clear"
+                        >
+                            <Trash2 size={10} />
+                        </button>
+                        <button
+                            onClick={handleDelete}
+                            className="p-1 hover:bg-red-100 rounded text-slate-400 hover:text-red-500"
+                            title="Delete node"
+                        >
+                            <X size={10} />
+                        </button>
+                    </div>
+                </div>
+
+                {/* All 4 Handles */}
+                <Handle type="target" position={Position.Top} id="top" className="!bg-blue-400/50 !w-2.5 !h-2.5 !-top-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <Handle type="target" position={Position.Left} id="left" className="!bg-blue-400/50 !w-2.5 !h-2.5 !-left-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <Handle type="source" position={Position.Bottom} id="bottom" className="!bg-blue-400/50 !w-2.5 !h-2.5 !-bottom-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <Handle type="source" position={Position.Right} id="right" className="!bg-blue-400/50 !w-2.5 !h-2.5 !-right-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+
+                {/* SVG Drawing Canvas - Takes remaining space */}
+                <svg
+                    ref={svgRef}
+                    className="flex-1 w-full cursor-crosshair bg-white"
+                    style={{ touchAction: 'none' }}
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerUp}
+                    onPointerLeave={handlePointerUp}
+                >
+                    {/* Completed strokes */}
+                    {strokes.map((stroke, i) => (
+                        <path
+                            key={i}
+                            d={pointsToPath(stroke.points)}
+                            stroke={stroke.color}
+                            strokeWidth={stroke.width}
+                            fill="none"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                    ))}
+                    {/* Current stroke being drawn */}
+                    {currentStroke.length > 1 && (
+                        <path
+                            d={pointsToPath(currentStroke)}
+                            stroke={strokeColor}
+                            strokeWidth={strokeWidth}
+                            fill="none"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                    )}
+                </svg>
             </div>
-
-            <Handle type="target" position={Position.Left} className="!bg-blue-400/50 opacity-0 group-hover:opacity-100" />
-            <Handle type="source" position={Position.Right} className="!bg-blue-400/50 opacity-0 group-hover:opacity-100" />
-
-            {/* Node resize handles would go here in a real app (using <NodeResizer /> from reactflow) */}
-        </div>
+        </>
     );
 };
 
 export default memo(DrawingNode);
+
+
+

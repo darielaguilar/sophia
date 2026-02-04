@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSophiaStore } from '@/stores/useSophiaStore';
-import { MousePointer2, StickyNote, Square, PenTool, GitBranch } from 'lucide-react';
+import { MousePointer2, StickyNote, Square, PenTool, CheckSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function Toolbar() {
@@ -11,7 +11,7 @@ export function Toolbar() {
         { id: 'note', icon: StickyNote, label: 'Note' },
         { id: 'shape', icon: Square, label: 'Shape' },
         { id: 'draw', icon: PenTool, label: 'Draw' },
-        // { id: 'connect', icon: GitBranch, label: 'Connect' }, // Connection is usually a mode or drag handle
+        { id: 'todo', icon: CheckSquare, label: 'Todo List' },
     ] as const;
 
     return (
