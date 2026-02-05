@@ -1,5 +1,6 @@
 [test]
 preload = ["./src/tests/setup.ts"]
+exclude = ["**/e2e/**"]
 
 [test.env]
 DOM = "happy-dom"

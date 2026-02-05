@@ -1,0 +1,51 @@
+$ next dev
+▲ Next.js 16.1.6 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.56.1:3000
+- Environments: .env.local
+
+✓ Starting...
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+✓ Ready in 2.4s
+○ Compiling /login ...
+ GET /login 200 in 5.0s (compile: 3.9s, proxy.ts: 289ms, render: 807ms)
+ GET /login 200 in 136ms (compile: 16ms, proxy.ts: 20ms, render: 100ms)
+ GET /login 200 in 471ms (compile: 60ms, proxy.ts: 22ms, render: 389ms)
+ GET /login 200 in 566ms (compile: 37ms, proxy.ts: 68ms, render: 461ms)
+ GET /login 200 in 690ms (compile: 23ms, proxy.ts: 466ms, render: 201ms)
+○ Compiling / ...
+ GET / 200 in 7.5s (compile: 7.0s, proxy.ts: 187ms, render: 225ms)
+ GET / 200 in 686ms (compile: 43ms, proxy.ts: 537ms, render: 106ms)
+ GET /login 200 in 268ms (compile: 17ms, proxy.ts: 16ms, render: 235ms)
+ GET /login 200 in 183ms (compile: 40ms, proxy.ts: 22ms, render: 120ms)
+ GET /login 200 in 61ms (compile: 10ms, proxy.ts: 14ms, render: 37ms)
+ GET /login 200 in 127ms (compile: 12ms, proxy.ts: 15ms, render: 100ms)
+ GET /login 200 in 73ms (compile: 13ms, proxy.ts: 19ms, render: 42ms)
+ GET /login 200 in 453ms (compile: 19ms, proxy.ts: 10ms, render: 424ms)
+ GET /login 200 in 210ms (compile: 19ms, proxy.ts: 17ms, render: 174ms)
+ GET /login 200 in 119ms (compile: 25ms, proxy.ts: 15ms, render: 78ms)
+ GET /login 200 in 185ms (compile: 13ms, proxy.ts: 15ms, render: 157ms)
+ GET /login 200 in 142ms (compile: 32ms, proxy.ts: 18ms, render: 92ms)
+ GET /login 200 in 69ms (compile: 8ms, proxy.ts: 9ms, render: 53ms)
+ GET /login 200 in 103ms (compile: 6ms, proxy.ts: 14ms, render: 82ms)
+ GET /login 200 in 51ms (compile: 10ms, proxy.ts: 9ms, render: 32ms)
+ GET /login 200 in 295ms (compile: 18ms, proxy.ts: 13ms, render: 264ms)
+ GET /login 200 in 176ms (compile: 20ms, proxy.ts: 15ms, render: 141ms)
+ GET /login 200 in 216ms (compile: 12ms, proxy.ts: 16ms, render: 189ms)
+ GET /login 200 in 171ms (compile: 16ms, proxy.ts: 17ms, render: 138ms)
+▲ Next.js 16.1.6 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.56.1:3000
+- Environments: .env.local
+
+✓ Starting...
+⚠ Turbopack's filesystem cache has been deleted as the result of a user request. Builds or page loads may be slower as a result.
+○ Compiling middleware ...
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+✓ Ready in 8.8s
+○ Compiling /login ...
+ GET /login 200 in 19.6s (compile: 18.4s, proxy.ts: 47ms, render: 1171ms)
+ GET /login 200 in 830ms (compile: 519ms, proxy.ts: 29ms, render: 282ms)
+ GET /login 200 in 59ms (compile: 8ms, proxy.ts: 13ms, render: 38ms)
+ GET /login 200 in 130ms (compile: 19ms, proxy.ts: 18ms, render: 94ms)
+ GET /login 200 in 56ms (compile: 8ms, proxy.ts: 12ms, render: 36ms)

@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { useSophiaStore } from '@/stores/useSophiaStore';
 import TipTapEditor from '@/components/editor/TipTapEditor';
 import { X, Palette } from 'lucide-react';
+import DOMPurify from 'dompurify';
 
 const NODE_COLORS = [
     '#ffffff', '#fef3c7', '#dbeafe', '#dcfce7', '#fce7f3', '#e0e7ff', '#f5f5f4'
@@ -16,14 +17,15 @@ export type NoteNodeData = {
     style?: React.CSSProperties;
 };
 
-const NoteNode = ({ id, data, selected }: NodeProps<any>) => {
+const NoteNode = ({ id, data, selected }: NodeProps) => {
+    const nodeData = data as NoteNodeData;
     const { setNodes } = useReactFlow();
-    const { setDirty } = useSophiaStore();
+    const { setDirty, isDarkMode } = useSophiaStore();
     const [showColorPicker, setShowColorPicker] = useState(false);
     const [isEditingTitle, setIsEditingTitle] = useState(false);
 
-    const nodeColor = data.color || '#ffffff';
-    const nodeTitle = data.title || 'Note';
+    const nodeColor = nodeData.color || '#ffffff';
+    const nodeTitle = DOMPurify.sanitize(nodeData.title || 'Note', { ALLOWED_TAGS: [] });
 
     const handleContentChange = useCallback((newContent: string) => {
         setNodes((nds) => nds.map((n) => {
@@ -76,7 +78,7 @@ const NoteNode = ({ id, data, selected }: NodeProps<any>) => {
                     "backdrop-blur-md border-[0.5px] border-slate-200/80 shadow-sm",
                     selected ? "ring-1 ring-indigo-500 border-indigo-400 shadow-md" : "hover:border-slate-300"
                 )}
-                style={{ backgroundColor: nodeColor }}
+                style={isDarkMode ? { backgroundColor: 'rgba(0,0,0,0.5)' } : { backgroundColor: nodeColor }}
             >
                 {/* Drag Handle Header */}
                 <div className="drag-handle w-full h-8 bg-black/5 border-b border-black/5 rounded-t-xl cursor-move flex items-center justify-between px-3 shrink-0">
@@ -145,7 +147,10 @@ const NoteNode = ({ id, data, selected }: NodeProps<any>) => {
 
                 <div className="flex-1 p-3 overflow-auto">
                     <TipTapEditor
-                        content={data.content as string}
+                        content={DOMPurify.sanitize(nodeData.content || '', {
+                            ALLOWED_TAGS: ['p', 'h1', 'h2', 'h3', 'strong', 'em', 'u', 's', 'a', 'ul', 'ol', 'li', 'span', 'br'],
+                            ALLOWED_ATTR: ['href', 'style', 'class']
+                        })}
                         onChange={handleContentChange}
                     />
                 </div>

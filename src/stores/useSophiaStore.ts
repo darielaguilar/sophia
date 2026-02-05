@@ -1,5 +1,11 @@
 import { create } from 'zustand';
 
+export interface TeamMember {
+    id: string;
+    email: string;
+    role: 'owner' | 'member';
+}
+
 interface SophiaState {
     selectedTool: 'select' | 'note' | 'shape' | 'draw' | 'connect' | 'todo';
     setSelectedTool: (tool: SophiaState['selectedTool']) => void;
@@ -25,13 +31,34 @@ interface SophiaState {
     // Theme
     isDarkMode: boolean;
     toggleDarkMode: () => void;
+    // Auth
+    isAuthenticating: boolean;
+    setIsAuthenticating: (is: boolean) => void;
+    // Sync
+    syncStatus: 'ready' | 'syncing' | 'saved' | 'error';
+    setSyncStatus: (status: 'ready' | 'syncing' | 'saved' | 'error') => void;
+    // Real-time
+    collaborators: Record<string, { x: number, y: number, email: string, color: string }>;
+    setCollaborator: (id: string, data: { x: number, y: number, email: string, color: string } | null) => void;
+    teamMembers: TeamMember[];
+    setTeamMembers: (members: TeamMember[]) => void;
+    // Chat
+    isChatOpen: boolean;
+    setIsChatOpen: (open: boolean) => void;
+    // Dynamic View Context
+    currentViewId: string | null;
+    setCurrentViewId: (id: string | null) => void;
 }
 
 export const useSophiaStore = create<SophiaState>((set) => ({
     selectedTool: 'select',
     setSelectedTool: (tool) => set({ selectedTool: tool }),
-    isSidebarOpen: true,
-    toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
+    isSidebarOpen: typeof window !== 'undefined' ? localStorage.getItem('sophia-sidebar') !== 'false' : true,
+    toggleSidebar: () => set((state) => {
+        const next = !state.isSidebarOpen;
+        localStorage.setItem('sophia-sidebar', String(next));
+        return { isSidebarOpen: next };
+    }),
     isDirty: false,
     setDirty: (dirty) => set({ isDirty: dirty }),
     // Drawing defaults
@@ -49,9 +76,34 @@ export const useSophiaStore = create<SophiaState>((set) => ({
     setCurrentProjectId: (id) => set({ currentProjectId: id }),
     sidebarView: 'projects',
     setSidebarView: (view) => set({ sidebarView: view }),
-    // Theme
-    isDarkMode: false,
-    toggleDarkMode: () => set((state) => ({ isDarkMode: !state.isDarkMode })),
+    isDarkMode: typeof window !== 'undefined' ? localStorage.getItem('sophia-theme') === 'dark' : false,
+    toggleDarkMode: () => set((state) => {
+        const next = !state.isDarkMode;
+        localStorage.setItem('sophia-theme', next ? 'dark' : 'light');
+        return { isDarkMode: next };
+    }),
+    // Auth
+    isAuthenticating: false,
+    setIsAuthenticating: (is) => set({ isAuthenticating: is }),
+    // Sync
+    syncStatus: 'ready',
+    setSyncStatus: (status) => set({ syncStatus: status }),
+    // Real-time
+    collaborators: {},
+    setCollaborator: (id, data) => set((state) => {
+        const next = { ...state.collaborators };
+        if (data) next[id] = data;
+        else delete next[id];
+        return { collaborators: next };
+    }),
+    teamMembers: [],
+    setTeamMembers: (members) => set({ teamMembers: members }),
+    // Chat
+    isChatOpen: false,
+    setIsChatOpen: (open) => set({ isChatOpen: open }),
+    // Dynamic View Context
+    currentViewId: null,
+    setCurrentViewId: (id) => set({ currentViewId: id }),
 }));
 
 

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "rube_mcp": {
+      "type": "remote",
+      "url": "https://rube.app/mcp",
+      "enabled": true,
+      "headers": {
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOiJ1c2VyXzAxS0dOSlhNNlhXOU1WWlNXM1RHUTZSN0tXIiwib3JnSWQiOiJvcmdfMDFLR05LMEZLTVozRlAxV0JSRFk3NEVBREIiLCJpYXQiOjE3NzAyNTEyMzF9.MkxoERIo7flwPbCpVo4d2jstF970m-luYABH5FH3W-g"
+      }
+    }
+  }
+}

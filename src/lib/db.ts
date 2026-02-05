@@ -10,14 +10,26 @@ export interface Project {
     updatedAt: Date;
 }
 
+export interface Submenu {
+    id: string;
+    projectId: string;
+    userId: string;
+    name: string;
+    type: 'canvas' | 'todos';
+    order: number;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
 export interface Idea {
     id: string;
     projectId: string; // Link to project
+    viewId?: string;   // Link to specific view/submenu
     type: IdeaType;
     content: string;
     position: { x: number; y: number };
     dimensions?: { width: number; height: number };
-    style?: Record<string, any>;
+    style?: Record<string, string | number>;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -25,6 +37,7 @@ export interface Idea {
 export interface Connection {
     id: string;
     projectId: string;
+    viewId?: string;
     source: string;
     target: string;
     label?: string;
@@ -45,12 +58,14 @@ export interface TodoItem {
     text: string;
     completed: boolean;
     order: number;
+    notes?: string;
     createdAt: Date;
     updatedAt: Date;
 }
 
 export class SophiaDB extends Dexie {
     projects!: Table<Project>;
+    submenus!: Table<Submenu>;
     ideas!: Table<Idea>;
     connections!: Table<Connection>;
     todoLists!: Table<TodoList>;
@@ -58,10 +73,11 @@ export class SophiaDB extends Dexie {
 
     constructor() {
         super('SophiaDB');
-        this.version(2).stores({
+        this.version(4).stores({
             projects: 'id, name, createdAt',
-            ideas: 'id, projectId, type, createdAt',
-            connections: 'id, projectId, source, target',
+            submenus: 'id, projectId, userId, order',
+            ideas: 'id, projectId, viewId, type, createdAt',
+            connections: 'id, projectId, viewId, source, target',
             todoLists: 'id, projectId, createdAt',
             todoItems: 'id, listId, order, createdAt'
         });

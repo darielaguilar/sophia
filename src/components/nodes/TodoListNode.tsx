@@ -10,13 +10,14 @@ interface TodoItem {
     completed: boolean;
 }
 
-const TodoListNode = ({ id, data, selected }: NodeProps<any>) => {
+const TodoListNode = ({ id, data, selected }: NodeProps) => {
+    const nodeData = data as { content?: string };
     const { setNodes } = useReactFlow();
     const { setDirty } = useSophiaStore();
 
     const [todos, setTodos] = useState<TodoItem[]>(() => {
         try {
-            return data.content ? JSON.parse(data.content) : [];
+            return nodeData.content ? JSON.parse(nodeData.content) : [];
         } catch {
             return [];
         }
@@ -80,7 +81,7 @@ const TodoListNode = ({ id, data, selected }: NodeProps<any>) => {
             <div
                 className={cn(
                     "group relative w-full h-full min-w-[220px] min-h-[150px] flex flex-col rounded-xl transition-all duration-200",
-                    "bg-white border-[0.5px] border-slate-200/80 shadow-sm",
+                    "bg-white dark:bg-gray-800 border-[0.5px] border-slate-200/80 shadow-sm",
                     selected ? "ring-1 ring-emerald-500 border-emerald-400 shadow-md" : "hover:border-slate-300"
                 )}
             >
@@ -150,7 +151,7 @@ const TodoListNode = ({ id, data, selected }: NodeProps<any>) => {
                         onKeyDown={(e) => e.key === 'Enter' && handleAddTodo()}
                         onMouseDown={(e) => e.stopPropagation()}
                         placeholder="Add a task..."
-                        className="flex-1 px-2 py-1 text-sm rounded border border-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        className="flex-1 px-2 py-1 text-sm text-stone-700 dark:text-stone-200 rounded border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                     />
                     <button
                         onClick={handleAddTodo}

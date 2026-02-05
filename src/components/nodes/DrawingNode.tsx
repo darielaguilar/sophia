@@ -15,14 +15,15 @@ interface Stroke {
     width: number;
 }
 
-const DrawingNode = ({ id, data, selected }: NodeProps<any>) => {
+const DrawingNode = ({ id, data, selected }: NodeProps) => {
+    const nodeData = data as { content?: string };
     const svgRef = useRef<SVGSVGElement>(null);
     const { setNodes } = useReactFlow();
     const { setDirty, strokeColor, strokeWidth } = useSophiaStore();
 
     const [strokes, setStrokes] = useState<Stroke[]>(() => {
         try {
-            return data.content ? JSON.parse(data.content) : [];
+            return nodeData.content ? JSON.parse(nodeData.content) : [];
         } catch {
             return [];
         }
